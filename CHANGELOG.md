@@ -21,6 +21,7 @@ All notable changes to the **OpenSource Clipping** project will be documented in
 - **Transcription crash with PyAV 19**: `requirements.txt` pins `av<19`. PyAV 19 removed the `metadata_errors` argument that faster-whisper still passes to `av.open()`, which raised `TypeError` right after the download.
 - **Colab notebook output**: download progress lines are shown at most every 10 seconds, so long downloads no longer push the error out of the truncated cell output. A failed step reprints its last 25 lines.
 - **Whisper on Colab GPU (`libcublas.so.12 is not found`)**: the Colab notebook installs the CUDA 12 cuBLAS and cuDNN 9 libraries that ctranslate2 needs, adds them to `LD_LIBRARY_PATH` and checks that they load before the pipeline starts.
+- **Gemini key problems found early**: the Colab notebook checks the API key with a free model-list request in step 3 and explains the Google error in Indonesian, instead of failing after download and transcription.
 
 ### Changed
 - **Upload order**: the YouTube uploader sorts clips by rank before assigning schedule slots, so rank 1 always gets the earliest slot.
