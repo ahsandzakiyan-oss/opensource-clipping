@@ -16,6 +16,9 @@ All notable changes to the **OpenSource Clipping** project will be documented in
 - **Daily upload slot** (`scripts/run_upload.py --daily-time HH:MM`): schedules one clip per day at a fixed local time, continuing after videos already scheduled on the channel. `--language` sets the uploads' YouTube `defaultLanguage`. Without the new flags, interval scheduling is unchanged.
 - **Colab notebook `notebooks/Auto_Shorts_Indonesia.ipynb`**: Indonesian step-by-step flow for clipping, the posting plan, a one-time YouTube login that works inside Colab (token kept in Google Drive), and the daily 19:00 WIB upload.
 
+### Fixed
+- **Python 3.13 runtimes (current Google Colab)**: `requirements.txt` keeps `numpy<2` only below Python 3.13. On 3.13, MediaPipe 1.x supports NumPy 2, and downgrading NumPy broke the import of preinstalled NumPy-2 packages that MediaPipe loads (TensorFlow, `ml_dtypes`), stopping the pipeline before download.
+
 ### Changed
 - **Upload order**: the YouTube uploader sorts clips by rank before assigning schedule slots, so rank 1 always gets the earliest slot.
 
