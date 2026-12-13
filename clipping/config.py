@@ -306,6 +306,12 @@ def _build_parser() -> argparse.ArgumentParser:
         default=0.0,
         help="Start time in seconds for the custom hook video",
     )
+    p.add_argument(
+        "--metadata-lang",
+        choices=["en", "id"],
+        default="en",
+        help="Language for platform metadata (YouTube title, description, tags, captions) and on-screen hook text: 'en' (English, default) or 'id' (Bahasa Indonesia)",
+    )
     p.add_argument("--no-broll", action="store_true", help="Disable B-roll footage")
     p.add_argument("--no-hook", action="store_true", help="Disable hook glitch teaser")
     p.add_argument(
@@ -854,6 +860,7 @@ def build_config(argv: list[str] | None = None) -> SimpleNamespace:
         durasi_hook=args.hook_duration,
         hook_source=args.hook_source,
         hook_source_start=args.hook_source_start,
+        metadata_lang=args.metadata_lang,
         # Hook V2 & Segment Trimming
         hook_v2=args.hook_v2,
         hook_v2_items=args.hook_v2_items,

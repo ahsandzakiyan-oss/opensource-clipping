@@ -81,12 +81,14 @@ def test_youtube_forwards_supported_arguments(launchers, monkeypatch, custom):
         result_file="outputs/youtube_upload_results.json",
         updated_manifest_file="outputs/render_manifest_uploaded.json",
         tz_name="Asia/Makassar", interval_hours=24, start_local=None, test_mode=False,
+        daily_time=None, default_language="en",
     )
     if custom:
         expected.update(
             manifest_file="input clips/manifest.json", result_file="results/youtube.json",
             updated_manifest_file="results/manifest.json", tz_name="Asia/Jakarta",
             interval_hours=48, start_local="2026-12-01 10:00", test_mode=True,
+            daily_time="19:00", default_language="id",
         )
         argv.extend([
             "--token-file", str(token), "--manifest-file", expected["manifest_file"],
@@ -94,6 +96,7 @@ def test_youtube_forwards_supported_arguments(launchers, monkeypatch, custom):
             "--updated-manifest", expected["updated_manifest_file"],
             "--tz-name", expected["tz_name"], "--interval-hours", "48",
             "--start-local", expected["start_local"], "--test-mode",
+            "--daily-time", "19:00", "--language", "id",
         ])
     monkeypatch.setattr(sys, "argv", argv)
     launchers.youtube.main()

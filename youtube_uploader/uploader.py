@@ -157,17 +157,50 @@ def get_latest_scheduled_publish_time(youtube, tz_name="Asia/Makassar", max_page
     return latest_dt
 
 
+def parse_daily_time(daily_time):
+    """Parse 'HH:MM' (24-hour) into (hour, minute)."""
+    try:
+        parsed = datetime.strptime(str(daily_time).strip(), "%H:%M")
+    except ValueError as exc:
+        raise ValueError(f"daily_time harus format HH:MM (contoh 19:00), bukan {daily_time!r}") from exc
+    return parsed.hour, parsed.minute
+
+
+def next_daily_slot(after_local, daily_time):
+    """First datetime at the daily HH:MM strictly after ``after_local`` (same timezone)."""
+    hour, minute = parse_daily_time(daily_time)
+    slot = after_local.replace(hour=hour, minute=minute, second=0, microsecond=0)
+    if slot <= after_local:
+        slot = slot + timedelta(days=1)
+    return slot
+
+
 def get_first_publish_time(
     youtube=None,
     tz_name="Asia/Makassar",
     start_local=None,
-    interval_hours=8
+    interval_hours=8,
+    daily_time=None,
+    now_local=None,
 ):
     tz = ZoneInfo(tz_name)
 
     if start_local:
         first_dt = parse_local_datetime(start_local, tz_name)
         print(f"🗓️ Pakai start_local manual: {first_dt.strftime('%Y-%m-%d %H:%M:%S %Z')}")
+        return first_dt
+
+    if daily_time:
+        # One slot per day at a fixed local time, after anything already queued.
+        now_local = now_local or datetime.now(tz)
+        earliest = now_local + timedelta(minutes=30)
+        latest_scheduled = (
+            get_latest_scheduled_publish_time(youtube, tz_name) if youtube is not None else None
+        )
+        if latest_scheduled is not None and latest_scheduled > earliest:
+            earliest = latest_scheduled
+        first_dt = next_daily_slot(earliest, daily_time)
+        print(f"🗓️ Jadwal harian {daily_time}: slot pertama {first_dt.strftime('%Y-%m-%d %H:%M:%S %Z')}")
         return first_dt
 
     if youtube is not None:
@@ -177,7 +210,7 @@ def get_first_publish_time(
             print(f"🗓️ Jadwal pertama baru dari YouTube: {first_dt.strftime('%Y-%m-%d %H:%M:%S %Z')}")
             return first_dt
 
-    now_local = datetime.now(tz)
+    now_local = now_local or datetime.now(tz)
     first_dt = now_local + timedelta(minutes=30)
     first_dt = first_dt.replace(minute=0, second=0, microsecond=0)
     if first_dt <= now_local:
@@ -192,11 +225,23 @@ def build_schedule_times(
     youtube=None,
     tz_name="Asia/Makassar",
     interval_hours=8,
-    start_local=None
+    start_local=None,
+    daily_time=None,
+    now_local=None,
 ):
+    """Publish times for ``count`` clips, in rank order.
+
+    With ``daily_time`` ("HH:MM") the clips go out one per day at that local
+    time; otherwise they are spaced ``interval_hours`` apart.
+    """
     if count <= 0:
         return []
-    first_dt = get_first_publish_time(youtube, tz_name, start_local, interval_hours)
+    first_dt = get_first_publish_time(
+        youtube, tz_name, start_local, interval_hours,
+        daily_time=daily_time, now_local=now_local,
+    )
+    if daily_time:
+        return [first_dt + timedelta(days=i) for i in range(count)]
     return [first_dt + timedelta(hours=i * interval_hours) for i in range(count)]
 
 
@@ -388,14 +433,23 @@ def upload_manifest_to_youtube(
     tz_name: str = "Asia/Makassar",
     interval_hours: int = 2,
     start_local: str = None,
-    test_mode: bool = False
+    test_mode: bool = False,
+    daily_time: str = None,
+    default_language: str = "en",
 ):
+    if daily_time:
+        parse_daily_time(daily_time)  # fail before touching YouTube
+
     render_manifest = load_json_file(manifest_file, default=[])
     if not render_manifest:
         print(f"⚠️ {manifest_file} kosong / tidak ditemukan.")
         return []
 
-    candidates = get_upload_candidates(render_manifest)
+    # Upload in rank order (rank 1 = highest viral score = posted first).
+    candidates = sorted(
+        get_upload_candidates(render_manifest),
+        key=lambda row: row.get("rank") if isinstance(row.get("rank"), int) else 10**6,
+    )
     if not candidates:
         print("⚠️ Tidak ada item yang siap diupload.")
         return []
@@ -422,7 +476,8 @@ def upload_manifest_to_youtube(
         youtube=youtube,
         tz_name=tz_name,
         interval_hours=interval_hours,
-        start_local=start_local
+        start_local=start_local,
+        daily_time=daily_time,
     )
 
     upload_results = []
@@ -440,7 +495,9 @@ def upload_manifest_to_youtube(
         print(f"Jadwal : {publish_at_local.strftime('%Y-%m-%d %H:%M:%S %Z')}")
 
         try:
-            result = upload_video_to_youtube(youtube, item, publish_at_local)
+            result = upload_video_to_youtube(
+                youtube, item, publish_at_local, default_language=default_language
+            )
 
             if manifest_row is not None:
                 manifest_row["youtube_upload_status"] = "uploaded"

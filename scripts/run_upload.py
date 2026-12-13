@@ -39,6 +39,10 @@ def _build_parser() -> argparse.ArgumentParser:
                    help="Delay interval between scheduled uploads (in hours)")
     p.add_argument("--start-local", default=None,
                    help="Manual start time bypass (format: YYYY-MM-DD HH:MM)")
+    p.add_argument("--daily-time", default=None,
+                   help="Post one clip per day at this local time (HH:MM, e.g. 19:00); overrides --interval-hours")
+    p.add_argument("--language", default="en",
+                   help="YouTube defaultLanguage of the uploads (e.g. 'id' for Bahasa Indonesia)")
     p.add_argument("--test-mode", action="store_true",
                    help="Only upload the FIRST item in the manifest for testing purposes")
 
@@ -91,6 +95,8 @@ def main():
         interval_hours=args.interval_hours,
         start_local=args.start_local,
         test_mode=args.test_mode,
+        daily_time=args.daily_time,
+        default_language=args.language,
     )
 
     print("\n✅ Proses upload YouTube selesai.")

@@ -5,6 +5,7 @@ Maps to the QA Metadata Preview cell in the notebook.
 """
 
 import json
+import os
 
 
 # ==============================================================================
@@ -101,9 +102,17 @@ def _looks_indonesian(text):
 # MAIN API
 # ==============================================================================
 
-def normalize_and_validate(hasil_json: list[dict], *, report: list[dict] | None = None) -> list[dict]:
+def normalize_and_validate(
+    hasil_json: list[dict],
+    *,
+    report: list[dict] | None = None,
+    lang: str = "en",
+) -> list[dict]:
     """
     Normalize and enrich metadata fields, add *_final fields.
+
+    ``lang="id"`` makes the Indonesian title the YouTube title and skips the
+    English-only language checks (all metadata is expected in Bahasa Indonesia).
 
     Mutates items in-place and returns sorted list. An optional report collector
     receives the existing warning summaries without changing the output fields.
@@ -159,7 +168,10 @@ def normalize_and_validate(hasil_json: list[dict], *, report: list[dict] | None 
         item["hastag"] = hastag_clean
 
         # Enriched fields
-        item["youtube_title_final"] = item["title_inggris"]
+        if lang == "id":
+            item["youtube_title_final"] = item["title_indonesia"] or item["title_inggris"]
+        else:
+            item["youtube_title_final"] = item["title_inggris"]
         item["youtube_description_final"] = _build_youtube_description(
             item.get("description_hook", ""),
             item.get("description_context", ""),
@@ -215,14 +227,15 @@ def normalize_and_validate(hasil_json: list[dict], *, report: list[dict] | None 
         if len(yt_desc) < 30:
             warning.append("youtube_description terlalu pendek (< 30 karakter) — terlihat seperti spam")
 
-        if _looks_indonesian(item["title_inggris"]):
-            warning.append("title_inggris terdeteksi bukan English penuh")
-        if _looks_indonesian(item["description_hook"]):
-            warning.append("description_hook terdeteksi bukan English penuh")
-        if _looks_indonesian(item["description_context"]):
-            warning.append("description_context terdeteksi bukan English penuh")
-        if _looks_indonesian(item["tiktok_caption"]):
-            warning.append("tiktok_caption terdeteksi bukan English penuh")
+        if lang != "id":
+            if _looks_indonesian(item["title_inggris"]):
+                warning.append("title_inggris terdeteksi bukan English penuh")
+            if _looks_indonesian(item["description_hook"]):
+                warning.append("description_hook terdeteksi bukan English penuh")
+            if _looks_indonesian(item["description_context"]):
+                warning.append("description_context terdeteksi bukan English penuh")
+            if _looks_indonesian(item["tiktok_caption"]):
+                warning.append("tiktok_caption terdeteksi bukan English penuh")
 
         if item["tiktok_title_id"] and not _looks_indonesian(item["tiktok_title_id"]):
             warning.append("tiktok_title_id terdeteksi bukan Bahasa Indonesia")
@@ -295,3 +308,63 @@ def save_metadata_preview(hasil_json: list[dict], path: str = "metadata_preview.
     with open(path, "w", encoding="utf-8") as f:
         json.dump(hasil_json, f, ensure_ascii=False, indent=2)
     print(f"\n💾 Disimpan ke {path}")
+
+
+def build_posting_order(hasil_json: list[dict], render_manifest: list[dict]) -> str:
+    """Return a Markdown posting plan: clips in rank order (best first), ready to copy."""
+    rendered = {row.get("rank"): row for row in render_manifest or []}
+    lines = [
+        "# Urutan Posting",
+        "",
+        "Klip diurutkan dari viral score tertinggi. Posting dari nomor 1 dulu,",
+        "lalu satu klip per hari sesuai urutan di bawah.",
+        "",
+    ]
+    hari = 0
+    for item in sorted(hasil_json, key=lambda x: x.get("rank", 10**6)):
+        row = rendered.get(item.get("rank"), {})
+        status = row.get("status", "tidak dirender")
+        video = os.path.basename(row.get("video_path", "")) or "-"
+        if status == "success":
+            hari += 1
+            label = f"Hari ke-{hari}"
+        else:
+            label = f"Lewati (render: {status})"
+        tags = item.get("youtube_tags_final") or item.get("keyword_tags") or []
+        durasi = round(float(item.get("end_time", 0)) - float(item.get("start_time", 0)), 1)
+        lines += [
+            f"## {item.get('rank', '?')}. {item.get('youtube_title_final') or item.get('title_indonesia', '')}",
+            "",
+            f"- **Jadwal**: {label}",
+            f"- **File**: `{video}`",
+            f"- **Viral score**: {item.get('viral_score', '?')}/100",
+            f"- **Durasi**: {durasi} detik",
+            f"- **Kenapa dipilih**: {_normalize_spaces(item.get('alasan', '')) or '-'}",
+            "",
+            "**Judul**",
+            "",
+            "```",
+            item.get("youtube_title_final") or item.get("title_indonesia", ""),
+            "```",
+            "",
+            "**Deskripsi**",
+            "",
+            "```",
+            item.get("youtube_description_final", ""),
+            "```",
+            "",
+            "**Tags**",
+            "",
+            "```",
+            ", ".join(tags),
+            "```",
+            "",
+        ]
+    return "\n".join(lines)
+
+
+def save_posting_order(hasil_json: list[dict], render_manifest: list[dict], path: str) -> None:
+    """Save the Markdown posting plan next to the rendered clips."""
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(build_posting_order(hasil_json, render_manifest))
+    print(f"📋 Urutan posting disimpan ke {path}")

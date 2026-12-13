@@ -764,6 +764,23 @@ dan `outputs/` mengikuti folder kerja saat menjalankan perintah.
    ```
 3. Untuk mengetes hanya dengan video pertama, jalankan dengan argumen `--test-mode`. Gunakan perintah `python scripts/run_upload.py --help` untuk melihat opsi timezone dan interval penjadwalan.
 
+### 🇮🇩 Mode Shorts Indonesia (1 klip per hari)
+
+Untuk channel berbahasa Indonesia:
+
+```bash
+# Metadata (judul, deskripsi, tags, hook) dalam Bahasa Indonesia
+python main.py --url "https://..." --clips 5 --ratio 9:16 --metadata-lang id
+
+# Upload sesuai ranking: 1 klip per hari jam 19:00 WIB
+python scripts/run_upload.py --tz-name Asia/Jakarta --daily-time 19:00 --language id
+```
+
+Setiap proses juga membuat `outputs/urutan_posting.md`, berisi klip dari viral score tertinggi lengkap dengan judul, deskripsi, dan tags yang siap di-copy.
+Versi tanpa coding: buka [`notebooks/Auto_Shorts_Indonesia.ipynb`](../notebooks/Auto_Shorts_Indonesia.ipynb) di Google Colab.
+
+> ⚠️ Video yang di-upload lewat YouTube API dari project Google Cloud yang **belum diaudit** akan dikunci sebagai **Private** oleh YouTube. Ajukan audit API YouTube agar video bisa tayang publik sesuai jadwal.
+
 ## 📘 Upload Otomatis ke Facebook Pages (Reels)
 
 Proyek ini juga menyertakan uploader Reels Facebook Pages mandiri dengan dukungan penjadwalan native via Meta Graph API!

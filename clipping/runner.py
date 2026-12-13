@@ -118,7 +118,9 @@ def run_pipeline(cfg, whisper_model_instance=None) -> list[dict]:
         save_run_metadata(cfg)
 
     # Step 4 — Metadata normalisation
-    hasil_json = metadata.normalize_and_validate(hasil_json)
+    hasil_json = metadata.normalize_and_validate(
+        hasil_json, lang=getattr(cfg, "metadata_lang", "en")
+    )
     metadata.print_preview(hasil_json)
 
     metadata_path = os.path.join(cfg.outputs_dir, "metadata_preview.json")
@@ -278,6 +280,10 @@ def run_pipeline(cfg, whisper_model_instance=None) -> list[dict]:
 
     print(
         f"\n💾 Render manifest disimpan ke {manifest_path} ({len(render_manifest)} item)"
+    )
+
+    metadata.save_posting_order(
+        hasil_json, render_manifest, os.path.join(cfg.outputs_dir, "urutan_posting.md")
     )
 
 

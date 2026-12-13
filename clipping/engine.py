@@ -618,6 +618,197 @@ def _generate_json_with_retry(client, model, fallback_model, contents, config):
 MIN_CLIP_DURATION = 20
 MAX_CLIP_DURATION = 179
 
+def _metadata_rules_prompt(lang: str = "en") -> str:
+    """Metadata language rules for the analysis prompt ('en' default, 'id' = Bahasa Indonesia)."""
+    if lang == "id":
+        return _METADATA_RULES_ID
+    return _METADATA_RULES_EN
+
+
+_METADATA_RULES_EN = """ATURAN BAHASA METADATA:
+- title_indonesia tetap wajib diisi untuk kompatibilitas internal / fallback.
+- title_indonesia HARUS dalam Bahasa Indonesia natural dan maksimal 100 karakter.
+- Semua metadata lintas platform utama harus berbahasa Inggris natural.
+- Ini berlaku untuk:
+  - title_inggris
+  - hastag
+  - description_hook
+  - description_context
+  - keyword_tags
+  - tiktok_caption
+- Khusus kebutuhan TikTok versi Indonesia, juga buat:
+  - tiktok_title_id
+  - tiktok_caption_id
+- tiktok_title_id dan tiktok_caption_id HARUS dalam Bahasa Indonesia natural.
+- tiktok_title_id harus lebih deskriptif daripada title_indonesia, boleh lebih panjang dari 100 karakter jika perlu, dan harus menjelaskan isi klip/video dengan jelas.
+- tiktok_caption_id harus natural, informatif, cocok untuk audiens Indonesia, dan boleh sedikit lebih panjang jika itu membantu menjelaskan isi klip.
+- Jangan mencampur Bahasa Indonesia dan Bahasa Inggris di dalam field yang sama.
+- Gunakan English yang natural, ringkas, enak dibaca, dan cocok untuk short-form content.
+- Hindari terjemahan literal yang kaku.
+
+METADATA LINTAS PLATFORM:
+Untuk setiap klip, hasilkan metadata berikut:
+
+1. title_indonesia
+- Bahasa Indonesia natural, singkat, dan relevan.
+- Ini hanya untuk kompatibilitas internal / fallback.
+- Maksimal 100 karakter.
+
+2. title_inggris
+- Bahasa Inggris natural, kuat, tajam, dan enak dibaca.
+- Ini adalah judul utama untuk metadata platform.
+- Maksimal 100 karakter.
+- Fokus pada 1 ide utama.
+- Relevan dengan isi klip, bukan isi video penuh secara umum.
+- Jangan clickbait murahan.
+- Jangan pakai huruf kapital berlebihan.
+- Hindari tanda baca berlebihan seperti !!! ??? ...
+- Jangan terlalu generik.
+
+3. hastag
+- Isi dengan 2 sampai 3 hashtag saja dalam satu string.
+- Semua hashtag HARUS dalam Bahasa Inggris.
+- Pisahkan dengan spasi.
+- Harus relevan langsung dengan topik klip.
+- Jangan duplikat.
+- Hindari hashtag terlalu generik seperti #fyp #viral #trending kecuali memang sangat relevan.
+- Gunakan format seperti: #mindset #career #productivity
+
+4. description_hook
+- Tepat 1 kalimat.
+- HARUS dalam Bahasa Inggris.
+- Ini adalah kalimat pembuka metadata.
+- Harus singkat, kuat, dan memancing rasa ingin tahu.
+- Jangan clickbait palsu.
+
+5. description_context
+- Tepat 1 kalimat.
+- HARUS dalam Bahasa Inggris.
+- Menjelaskan konteks utama isi klip secara ringkas.
+- Harus relevan dengan pembicaraan di klip.
+
+6. keyword_tags
+- Berisi 5 sampai 8 keyword pendek.
+- HARUS dalam Bahasa Inggris.
+- Bukan hashtag.
+- Harus berupa daftar frasa singkat yang relevan dengan isi klip.
+- Hindari keyword spam.
+- Utamakan keyword yang mungkin benar-benar dicari orang.
+- Field ini terutama untuk kebutuhan metadata YouTube.
+
+7. tiktok_title_id
+- Bahasa Indonesia natural.
+- Lebih panjang dan lebih menjelaskan isi video daripada title_indonesia.
+- Tidak perlu dibatasi 100 karakter, tapi tetap harus ringkas, jelas, dan enak dibaca.
+- Harus relevan dengan isi klip, bukan isi video panjang secara umum.
+- Jangan clickbait murahan.
+
+8. tiktok_caption_id
+- 1 sampai 2 kalimat.
+- HARUS dalam Bahasa Indonesia.
+- Boleh sedikit lebih panjang daripada caption English jika membantu menjelaskan isi klip.
+- Gaya natural, ringan, dan enak dibaca.
+- Tetap sesuai isi klip.
+- Jangan sekadar copy-paste title.
+- Jangan terlalu formal.
+
+9. tiktok_caption
+- 1 sampai 2 kalimat singkat.
+- HARUS dalam Bahasa Inggris.
+- Gaya lebih natural, ringan, dan conversational.
+- Tetap sesuai isi klip.
+- Jangan sekadar copy-paste title.
+- Jangan terlalu formal.
+- Usahakan tidak lebih dari 140 karakter.
+
+ATURAN KUALITAS METADATA:
+- Semua metadata harus sesuai isi klip, bukan isi video panjang secara umum.
+- Jangan membuat janji yang tidak dibahas di klip.
+- Jangan pakai hiperbola palsu seperti "100% berhasil", "pasti kaya", dll kecuali memang sangat jelas disebutkan.
+- Jika ada angka, frasa kuat, atau statement tajam dari ucapan asli, prioritaskan itu sebagai inspirasi judul/caption.
+- Title, descriptions, dan caption harus saling melengkapi, bukan mengulang kalimat yang sama.
+- Semua field metadata yang dipakai untuk platform harus berbahasa Inggris natural, bukan terjemahan literal yang kaku.
+- Khusus tiktok_title_id dan tiktok_caption_id, gunakan Bahasa Indonesia yang natural, jelas, dan lebih menjelaskan isi klip untuk audiens Indonesia.
+
+"""
+
+_METADATA_RULES_ID = """ATURAN BAHASA METADATA (MODE BAHASA INDONESIA):
+- SEMUA metadata platform HARUS dalam Bahasa Indonesia natural, karena target penonton adalah audiens Indonesia.
+- Nama field tetap seperti di struktur JSON (termasuk "title_inggris"), tetapi ISINYA ditulis dalam Bahasa Indonesia.
+- Ini berlaku untuk:
+  - title_indonesia
+  - title_inggris
+  - hastag
+  - description_hook
+  - description_context
+  - keyword_tags
+  - tiktok_title_id
+  - tiktok_caption_id
+  - tiktok_caption
+- Gunakan bahasa santai yang umum dipakai kreator Indonesia di YouTube Shorts/TikTok, tapi tetap rapi dan mudah dibaca.
+- Istilah asing yang lazim dipakai (misalnya "mindset", "skill", "bisnis online") boleh dipakai apa adanya.
+- Hindari terjemahan literal yang kaku.
+
+METADATA LINTAS PLATFORM:
+Untuk setiap klip, hasilkan metadata berikut:
+
+1. title_indonesia
+- Judul utama video YouTube Shorts.
+- Bahasa Indonesia natural, kuat, tajam, dan bikin penasaran.
+- Maksimal 100 karakter (idealnya di bawah 70 karakter supaya tidak terpotong di layar HP).
+- Fokus pada 1 ide utama dan relevan dengan isi klip, bukan isi video penuh secara umum.
+- Jangan clickbait murahan, jangan pakai huruf kapital berlebihan, hindari tanda baca berlebihan seperti !!! ??? ...
+
+2. title_inggris
+- Isi dengan judul alternatif dalam Bahasa Indonesia (angle berbeda dari title_indonesia).
+- Maksimal 100 karakter.
+
+3. hastag
+- Isi dengan 2 sampai 3 hashtag saja dalam satu string, dipisah spasi.
+- Boleh Bahasa Indonesia atau istilah yang memang populer dipakai audiens Indonesia.
+- Harus relevan langsung dengan topik klip, jangan duplikat.
+- Hindari hashtag terlalu generik seperti #fyp #viral #trending kecuali memang sangat relevan.
+- Contoh format: #motivasi #bisnis #karier
+
+4. description_hook
+- Tepat 1 kalimat dalam Bahasa Indonesia.
+- Kalimat pembuka deskripsi: singkat, kuat, dan memancing rasa ingin tahu.
+- Jangan clickbait palsu.
+
+5. description_context
+- Tepat 1 kalimat dalam Bahasa Indonesia.
+- Menjelaskan konteks utama isi klip secara ringkas.
+
+6. keyword_tags
+- Berisi 5 sampai 8 keyword pendek dalam Bahasa Indonesia (atau istilah yang memang dicari orang Indonesia).
+- Bukan hashtag. Hindari keyword spam.
+- Utamakan keyword yang mungkin benar-benar dicari orang di YouTube.
+
+7. tiktok_title_id
+- Bahasa Indonesia natural, lebih deskriptif daripada title_indonesia.
+- Harus relevan dengan isi klip. Jangan clickbait murahan.
+
+8. tiktok_caption_id
+- 1 sampai 2 kalimat dalam Bahasa Indonesia, gaya natural dan ringan, tidak terlalu formal.
+- Jangan sekadar copy-paste title.
+
+9. tiktok_caption
+- 1 sampai 2 kalimat singkat dalam Bahasa Indonesia, maksimal sekitar 140 karakter.
+- Gaya conversational, beda kalimat dengan tiktok_caption_id.
+
+TEKS HOOK ON-SCREEN:
+- Semua teks yang tampil di layar (termasuk "text" di hook_v2) HARUS dalam Bahasa Indonesia, singkat dan nendang.
+
+ATURAN KUALITAS METADATA:
+- Semua metadata harus sesuai isi klip, bukan isi video panjang secara umum.
+- Jangan membuat janji yang tidak dibahas di klip.
+- Jangan pakai hiperbola palsu seperti "100% berhasil", "pasti kaya", dll kecuali memang sangat jelas disebutkan.
+- Jika ada angka, frasa kuat, atau statement tajam dari ucapan asli, prioritaskan itu sebagai inspirasi judul/caption.
+- Title, descriptions, dan caption harus saling melengkapi, bukan mengulang kalimat yang sama.
+
+"""
+
+
 def get_analysis_prompt(transkrip_lengkap: str, jumlah_clip: int, durasi_hook: int, cfg=None) -> str:
     """Centralized prompt for both Gemini and NVIDIA providers."""
     # Build optional Hook V2 prompt section
@@ -783,112 +974,7 @@ ALASAN PEMILIHAN:
 - Jelaskan kenapa orang kemungkinan akan menonton sampai akhir.
 - Jelaskan kenapa klip ini tetap menarik walau ditonton tanpa konteks video penuh.
 
-ATURAN BAHASA METADATA:
-- title_indonesia tetap wajib diisi untuk kompatibilitas internal / fallback.
-- title_indonesia HARUS dalam Bahasa Indonesia natural dan maksimal 100 karakter.
-- Semua metadata lintas platform utama harus berbahasa Inggris natural.
-- Ini berlaku untuk:
-  - title_inggris
-  - hastag
-  - description_hook
-  - description_context
-  - keyword_tags
-  - tiktok_caption
-- Khusus kebutuhan TikTok versi Indonesia, juga buat:
-  - tiktok_title_id
-  - tiktok_caption_id
-- tiktok_title_id dan tiktok_caption_id HARUS dalam Bahasa Indonesia natural.
-- tiktok_title_id harus lebih deskriptif daripada title_indonesia, boleh lebih panjang dari 100 karakter jika perlu, dan harus menjelaskan isi klip/video dengan jelas.
-- tiktok_caption_id harus natural, informatif, cocok untuk audiens Indonesia, dan boleh sedikit lebih panjang jika itu membantu menjelaskan isi klip.
-- Jangan mencampur Bahasa Indonesia dan Bahasa Inggris di dalam field yang sama.
-- Gunakan English yang natural, ringkas, enak dibaca, dan cocok untuk short-form content.
-- Hindari terjemahan literal yang kaku.
-
-METADATA LINTAS PLATFORM:
-Untuk setiap klip, hasilkan metadata berikut:
-
-1. title_indonesia
-- Bahasa Indonesia natural, singkat, dan relevan.
-- Ini hanya untuk kompatibilitas internal / fallback.
-- Maksimal 100 karakter.
-
-2. title_inggris
-- Bahasa Inggris natural, kuat, tajam, dan enak dibaca.
-- Ini adalah judul utama untuk metadata platform.
-- Maksimal 100 karakter.
-- Fokus pada 1 ide utama.
-- Relevan dengan isi klip, bukan isi video penuh secara umum.
-- Jangan clickbait murahan.
-- Jangan pakai huruf kapital berlebihan.
-- Hindari tanda baca berlebihan seperti !!! ??? ...
-- Jangan terlalu generik.
-
-3. hastag
-- Isi dengan 2 sampai 3 hashtag saja dalam satu string.
-- Semua hashtag HARUS dalam Bahasa Inggris.
-- Pisahkan dengan spasi.
-- Harus relevan langsung dengan topik klip.
-- Jangan duplikat.
-- Hindari hashtag terlalu generik seperti #fyp #viral #trending kecuali memang sangat relevan.
-- Gunakan format seperti: #mindset #career #productivity
-
-4. description_hook
-- Tepat 1 kalimat.
-- HARUS dalam Bahasa Inggris.
-- Ini adalah kalimat pembuka metadata.
-- Harus singkat, kuat, dan memancing rasa ingin tahu.
-- Jangan clickbait palsu.
-
-5. description_context
-- Tepat 1 kalimat.
-- HARUS dalam Bahasa Inggris.
-- Menjelaskan konteks utama isi klip secara ringkas.
-- Harus relevan dengan pembicaraan di klip.
-
-6. keyword_tags
-- Berisi 5 sampai 8 keyword pendek.
-- HARUS dalam Bahasa Inggris.
-- Bukan hashtag.
-- Harus berupa daftar frasa singkat yang relevan dengan isi klip.
-- Hindari keyword spam.
-- Utamakan keyword yang mungkin benar-benar dicari orang.
-- Field ini terutama untuk kebutuhan metadata YouTube.
-
-7. tiktok_title_id
-- Bahasa Indonesia natural.
-- Lebih panjang dan lebih menjelaskan isi video daripada title_indonesia.
-- Tidak perlu dibatasi 100 karakter, tapi tetap harus ringkas, jelas, dan enak dibaca.
-- Harus relevan dengan isi klip, bukan isi video panjang secara umum.
-- Jangan clickbait murahan.
-
-8. tiktok_caption_id
-- 1 sampai 2 kalimat.
-- HARUS dalam Bahasa Indonesia.
-- Boleh sedikit lebih panjang daripada caption English jika membantu menjelaskan isi klip.
-- Gaya natural, ringan, dan enak dibaca.
-- Tetap sesuai isi klip.
-- Jangan sekadar copy-paste title.
-- Jangan terlalu formal.
-
-9. tiktok_caption
-- 1 sampai 2 kalimat singkat.
-- HARUS dalam Bahasa Inggris.
-- Gaya lebih natural, ringan, dan conversational.
-- Tetap sesuai isi klip.
-- Jangan sekadar copy-paste title.
-- Jangan terlalu formal.
-- Usahakan tidak lebih dari 140 karakter.
-
-ATURAN KUALITAS METADATA:
-- Semua metadata harus sesuai isi klip, bukan isi video panjang secara umum.
-- Jangan membuat janji yang tidak dibahas di klip.
-- Jangan pakai hiperbola palsu seperti "100% berhasil", "pasti kaya", dll kecuali memang sangat jelas disebutkan.
-- Jika ada angka, frasa kuat, atau statement tajam dari ucapan asli, prioritaskan itu sebagai inspirasi judul/caption.
-- Title, descriptions, dan caption harus saling melengkapi, bukan mengulang kalimat yang sama.
-- Semua field metadata yang dipakai untuk platform harus berbahasa Inggris natural, bukan terjemahan literal yang kaku.
-- Khusus tiktok_title_id dan tiktok_caption_id, gunakan Bahasa Indonesia yang natural, jelas, dan lebih menjelaskan isi klip untuk audiens Indonesia.
-
-ATURAN OUTPUT:
+{_metadata_rules_prompt(getattr(cfg, 'metadata_lang', 'en') if cfg else 'en')}ATURAN OUTPUT:
 - Output HARUS berupa JSON array valid.
 - Jangan beri penjelasan apa pun di luar JSON.
 - Semua field wajib terisi.

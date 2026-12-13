@@ -161,6 +161,11 @@ def proses_klip(
     judul = clip.get("title_indonesia")
     judul_en = clip.get("title_inggris")
     
+    if getattr(cfg, "metadata_lang", "en") == "id":
+        judul_thumbnail_text = judul or judul_en or f"Highlight {rank}"
+    else:
+        judul_thumbnail_text = judul_en or judul or f"Highlight {rank}"
+
     out_vid = os.path.join(cfg.outputs_dir, f"highlight_rank_{rank}_ready.mp4")
     if getattr(cfg, "dev_mode_with_output_merge", False):
         out_vid = os.path.join(cfg.outputs_dir, f"highlight_rank_{rank}_dev_mode_merge_ready.mp4")
@@ -180,7 +185,7 @@ def proses_klip(
         "ratio": rasio,
         "video_path": out_vid,
         "thumbnail_path": out_thm,
-        "thumbnail_text": judul_en or judul or f"Highlight {rank}",
+        "thumbnail_text": judul_thumbnail_text,
         "youtube_title_final": clip.get(
             "youtube_title_final", clip.get("title_inggris", "")
         ),
@@ -1101,7 +1106,7 @@ def proses_klip(
                         os.remove(glow_full_path)
 
         render_stage = "thumbnail"
-        judul_thumbnail = judul_en or judul or f"Highlight {rank}"
+        judul_thumbnail = judul_thumbnail_text
         buat_thumbnail(out_vid, out_thm, judul_thumbnail, cfg)
 
         manifest_item["status"] = "success"

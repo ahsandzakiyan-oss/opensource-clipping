@@ -8,6 +8,17 @@ All notable changes to the **OpenSource Clipping** project will be documented in
 - **Patch (x.y.Z)**: Incremented for backward-compatible bug fixes or minor patches.
 
 
+## [Unreleased]
+
+### Added
+- **Indonesian metadata mode** (`--metadata-lang id`): the AI writes every platform field (YouTube title, description, tags, hashtags, captions) and on-screen Hook V2 text in Bahasa Indonesia. The YouTube title and thumbnail text use `title_indonesia`, and the English-only metadata warnings are skipped. The default `en` keeps the existing prompt and output unchanged.
+- **Posting plan**: each run writes `outputs/urutan_posting.md`, listing rendered clips from the highest viral score down with copy-ready title, description and tags. Failed renders are marked to skip.
+- **Daily upload slot** (`scripts/run_upload.py --daily-time HH:MM`): schedules one clip per day at a fixed local time, continuing after videos already scheduled on the channel. `--language` sets the uploads' YouTube `defaultLanguage`. Without the new flags, interval scheduling is unchanged.
+- **Colab notebook `notebooks/Auto_Shorts_Indonesia.ipynb`**: Indonesian step-by-step flow for clipping, the posting plan, a one-time YouTube login that works inside Colab (token kept in Google Drive), and the daily 19:00 WIB upload.
+
+### Changed
+- **Upload order**: the YouTube uploader sorts clips by rank before assigning schedule slots, so rank 1 always gets the earliest slot.
+
 ## [v1.16.15]
 
 ### Changed
