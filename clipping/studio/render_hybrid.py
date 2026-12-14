@@ -118,15 +118,21 @@ def buat_video_hybrid(
     yolo_model = None
     detector = None
     if cfg.face_detector == "yolo":
-        if not os.path.exists(cfg.file_yolo_model):
-            print(f"   📥 Mendownload YOLOv8 Face Model ({cfg.yolo_size})...")
-            import urllib.request
+        try:
+            if not os.path.exists(cfg.file_yolo_model):
+                print(f"   📥 Mendownload YOLOv8 Face Model ({cfg.yolo_size})...")
+                import urllib.request
 
-            urllib.request.urlretrieve(cfg.url_yolo_model, cfg.file_yolo_model)
-        from ultralytics import YOLO
+                urllib.request.urlretrieve(cfg.url_yolo_model, cfg.file_yolo_model)
+            from ultralytics import YOLO
 
-        yolo_model = YOLO(cfg.file_yolo_model)
-    else:
+            yolo_model = YOLO(cfg.file_yolo_model)
+        except Exception as e:
+            print(f"   ⚠️ YOLO face model gagal dimuat ({e}). Fallback ke MediaPipe.", flush=True)
+            if os.path.exists(cfg.file_yolo_model) and os.path.getsize(cfg.file_yolo_model) < 1_000_000:
+                os.remove(cfg.file_yolo_model)
+            cfg.face_detector = "mediapipe"
+    if cfg.face_detector != "yolo":
         detector = get_face_detector(cfg)
 
     cap = cv2.VideoCapture(input_video)

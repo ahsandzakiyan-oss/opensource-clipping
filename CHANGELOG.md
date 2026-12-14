@@ -17,9 +17,11 @@ All notable changes to the **OpenSource Clipping** project will be documented in
 - **Colab notebook `notebooks/Auto_Shorts_Indonesia.ipynb`**: Indonesian step-by-step flow for clipping, the posting plan, a one-time YouTube login that works inside Colab (token kept in Google Drive), and the daily 19:00 WIB upload.
 - **`--caption-size`**: caption font size for 9:16 output (default unchanged at 90); the outline thickens with the size so large captions stay readable.
 - **`--max-clip-duration`**: caps how long the AI may make each clip (default unchanged at 179 seconds).
-- **Colab notebook defaults**: bold `DEFAULT` captions at size 125, 3 words per caption and clips of at most 60 seconds.
+- **`--hook-transition {glitch,flash,none}`**: choose the cut between the hook teaser and the clip; `flash` is a 0.12 s white flash instead of 1 s of glitch noise. The default stays `glitch`.
+- **Colab notebook defaults**: bold `DEFAULT` captions at size 125, 3 words per caption, clips of at most 60 seconds, a white-flash hook transition and YOLO face tracking (the MediaPipe short-range model missed faces in wide podcast shots, leaving the crop on empty background).
 
 ### Fixed
+- **YOLO face model failures no longer stop the render**: if the model cannot be downloaded or loaded, tracking falls back to MediaPipe with a warning.
 - **Python 3.13 runtimes (current Google Colab)**: `requirements.txt` keeps `numpy<2` only below Python 3.13. On 3.13, MediaPipe 1.x supports NumPy 2, and downgrading NumPy broke the import of preinstalled NumPy-2 packages that MediaPipe loads (TensorFlow, `ml_dtypes`), stopping the pipeline before download.
 - **Transcription crash with PyAV 19**: `requirements.txt` pins `av<19`. PyAV 19 removed the `metadata_errors` argument that faster-whisper still passes to `av.open()`, which raised `TypeError` right after the download.
 - **Colab notebook output**: download progress lines are shown at most every 10 seconds, so long downloads no longer push the error out of the truncated cell output. A failed step reprints its last 25 lines.

@@ -327,6 +327,12 @@ def _build_parser() -> argparse.ArgumentParser:
     p.add_argument("--no-broll", action="store_true", help="Disable B-roll footage")
     p.add_argument("--no-hook", action="store_true", help="Disable hook glitch teaser")
     p.add_argument(
+        "--hook-transition",
+        choices=["glitch", "flash", "none"],
+        default="glitch",
+        help="Transition between the hook teaser and the clip: 1 s glitch noise (default), a short white flash, or a direct cut.",
+    )
+    p.add_argument(
         "--cleanup-source",
         action="store_true",
         default=False,
@@ -883,6 +889,7 @@ def build_config(argv: list[str] | None = None) -> SimpleNamespace:
         silence_trim=args.silence_trim,
         use_broll=not args.no_broll,
         use_hook_glitch=not args.no_hook,
+        hook_transition=args.hook_transition,
         use_auto_bgm=not args.no_bgm,
         use_karaoke_effect=not args.no_karaoke,
         use_split_screen=args.split_screen,

@@ -126,6 +126,15 @@ def test_caption_size_and_max_clip_duration_flags(monkeypatch, tmp_path):
     assert cfg.max_clip_duration == 60
 
 
+def test_hook_transition_flag(monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    assert config.build_config(["--url", "https://example.test/v"]).hook_transition == "glitch"
+    cfg = config.build_config(["--url", "https://example.test/v", "--hook-transition", "flash"])
+    assert cfg.hook_transition == "flash"
+    with pytest.raises(SystemExit):
+        config.build_config(["--url", "https://example.test/v", "--hook-transition", "spin"])
+
+
 def test_max_clip_duration_reaches_prompt(monkeypatch):
     monkeypatch.setitem(sys.modules, "yt_dlp", SimpleNamespace(YoutubeDL=object))
     monkeypatch.setitem(sys.modules, "faster_whisper", SimpleNamespace(WhisperModel=object))

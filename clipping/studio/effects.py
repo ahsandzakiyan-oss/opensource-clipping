@@ -47,6 +47,27 @@ _get_render_dims = utils._get_render_dims
 _is_vertical_ratio = utils._is_vertical_ratio
 RATIO_MAP = utils.RATIO_MAP
 
+def _siapkan_white_flash(out_w, out_h, video_encoder, duration=0.12):
+    """Short white flash between the hook teaser and the clip (instead of 1 s of glitch noise)."""
+    flash_ts = f"flash_ready_{out_w}x{out_h}.ts"
+    if os.path.exists(flash_ts):
+        return flash_ts
+    cmd = (
+        [
+            "ffmpeg", "-y",
+            "-f", "lavfi",
+            "-i", f"color=c=white:s={out_w}x{out_h}:d={duration}:r=30",
+            "-f", "lavfi",
+            "-i", "anullsrc=r=48000:cl=stereo",
+            "-t", str(duration),
+        ]
+        + get_ts_encode_args(video_encoder, fps=30)
+        + [flash_ts]
+    )
+    subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    return flash_ts
+
+
 def siapkan_glitch_video(rasio, cfg, video_encoder, source_h=1080, custom_dims=None):
     """
     Generate a 1-second VHS glitch transition video.
@@ -71,6 +92,12 @@ def siapkan_glitch_video(rasio, cfg, video_encoder, source_h=1080, custom_dims=N
         out_w, out_h = _get_render_dims(cfg, rasio, source_h=source_h)
 
     # Use dimensions in filename to allow multiple cached versions
+    transition = getattr(cfg, "hook_transition", "glitch")
+    if transition == "none":
+        return None
+    if transition == "flash":
+        return _siapkan_white_flash(out_w, out_h, video_encoder)
+
     glitch_ts = f"glitch_ready_{out_w}x{out_h}.ts"
     if os.path.exists(glitch_ts):
         return glitch_ts
