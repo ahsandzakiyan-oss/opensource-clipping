@@ -29,7 +29,7 @@ All notable changes to the **OpenSource Clipping** project will be documented in
 - **Whisper on Colab GPU (`libcublas.so.12 is not found`)**: the Colab notebook installs the CUDA 12 cuBLAS and cuDNN 9 libraries that ctranslate2 needs, adds them to `LD_LIBRARY_PATH` and checks that they load before the pipeline starts.
 - **Gemini key problems found early**: the Colab notebook checks the API key with a free model-list request in step 3 and explains the Google error in Indonesian, instead of failing after download and transcription.
 
-- **Colab notebook downloads**: Google Drive links are now passed with `--source gdrive` (the notebook said they worked, but they went through the YouTube downloader), and a `cookies.txt` in the Drive `AutoShorts` folder is used automatically against YouTube's "not a bot" block.
+- **Colab notebook downloads**: Google Drive links are now passed with `--source gdrive` (the notebook said they worked, but they went through the YouTube downloader, and `requirements.txt` lacked `gdown`), and a `cookies.txt` in the Drive `AutoShorts` folder is used automatically against YouTube's "not a bot" block.
 
 ### Changed
 - **Upload order**: the YouTube uploader sorts clips by rank before assigning schedule slots, so rank 1 always gets the earliest slot.

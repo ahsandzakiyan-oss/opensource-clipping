@@ -1,4 +1,5 @@
 yt-dlp
+gdown
 faster-whisper
 # PyAV 19 dropped the metadata_errors argument that faster-whisper still passes to av.open().
 av<19
