@@ -290,6 +290,18 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Max words per karaoke subtitle group",
     )
     p.add_argument(
+        "--caption-size",
+        type=int,
+        default=None,
+        help="Caption font size for 9:16 output at 1920px height (default: %d). The outline grows with the size." % ASS_FONT_916,
+    )
+    p.add_argument(
+        "--max-clip-duration",
+        type=int,
+        default=None,
+        help="Longest clip, in seconds, the AI may choose (default: 179, YouTube Shorts allow up to 180).",
+    )
+    p.add_argument(
         "--hook-duration",
         type=int,
         default=DURASI_HOOK,
@@ -861,6 +873,7 @@ def build_config(argv: list[str] | None = None) -> SimpleNamespace:
         hook_source=args.hook_source,
         hook_source_start=args.hook_source_start,
         metadata_lang=args.metadata_lang,
+        max_clip_duration=args.max_clip_duration,
         # Hook V2 & Segment Trimming
         hook_v2=args.hook_v2,
         hook_v2_items=args.hook_v2_items,
@@ -892,7 +905,8 @@ def build_config(argv: list[str] | None = None) -> SimpleNamespace:
         # ASS position values
         ass_align_916=ASS_ALIGN_916,
         ass_margin_916=ASS_MARGIN_916,
-        ass_font_916=ASS_FONT_916,
+        ass_font_916=args.caption_size or ASS_FONT_916,
+        caption_size_override=args.caption_size,
         scale_kata_khusus_916=SCALE_KATA_KHUSUS_916,
         ass_align_169=ASS_ALIGN_169,
         ass_margin_169=ASS_MARGIN_169,

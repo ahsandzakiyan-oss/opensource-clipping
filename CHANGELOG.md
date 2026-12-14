@@ -15,6 +15,9 @@ All notable changes to the **OpenSource Clipping** project will be documented in
 - **Posting plan**: each run writes `outputs/urutan_posting.md`, listing rendered clips from the highest viral score down with copy-ready title, description and tags. Failed renders are marked to skip.
 - **Daily upload slot** (`scripts/run_upload.py --daily-time HH:MM`): schedules one clip per day at a fixed local time, continuing after videos already scheduled on the channel. `--language` sets the uploads' YouTube `defaultLanguage`. Without the new flags, interval scheduling is unchanged.
 - **Colab notebook `notebooks/Auto_Shorts_Indonesia.ipynb`**: Indonesian step-by-step flow for clipping, the posting plan, a one-time YouTube login that works inside Colab (token kept in Google Drive), and the daily 19:00 WIB upload.
+- **`--caption-size`**: caption font size for 9:16 output (default unchanged at 90); the outline thickens with the size so large captions stay readable.
+- **`--max-clip-duration`**: caps how long the AI may make each clip (default unchanged at 179 seconds).
+- **Colab notebook defaults**: bold `DEFAULT` captions at size 125, 3 words per caption and clips of at most 60 seconds.
 
 ### Fixed
 - **Python 3.13 runtimes (current Google Colab)**: `requirements.txt` keeps `numpy<2` only below Python 3.13. On 3.13, MediaPipe 1.x supports NumPy 2, and downgrading NumPy broke the import of preinstalled NumPy-2 packages that MediaPipe loads (TensorFlow, `ml_dtypes`), stopping the pipeline before download.

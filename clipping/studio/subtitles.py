@@ -100,6 +100,10 @@ def buat_file_ass(
     pakai_karaoke = cfg.use_karaoke_effect
 
     outline_val = 3 if pakai_karaoke else 0.2
+    caption_size_override = getattr(cfg, "caption_size_override", None)
+    if caption_size_override and pakai_karaoke:
+        # Bigger captions need a proportionally thicker outline to stay readable.
+        outline_val = max(3, round(caption_size_override / 25, 1))
     shadow_val = 2.5 if pakai_karaoke else 0.2
 
     daftar_font = cfg.daftar_font

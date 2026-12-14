@@ -112,6 +112,35 @@ def test_indonesian_prompt_asks_for_indonesian_metadata(monkeypatch):
     assert indonesian.rstrip().endswith("[0 - 5] halo")
 
 
+def test_caption_size_and_max_clip_duration_flags(monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    default = config.build_config(["--url", "https://example.test/v"])
+    assert default.ass_font_916 == config.ASS_FONT_916
+    assert default.caption_size_override is None
+    assert default.max_clip_duration is None
+    cfg = config.build_config([
+        "--url", "https://example.test/v", "--caption-size", "125", "--max-clip-duration", "60",
+    ])
+    assert cfg.ass_font_916 == 125
+    assert cfg.caption_size_override == 125
+    assert cfg.max_clip_duration == 60
+
+
+def test_max_clip_duration_reaches_prompt(monkeypatch):
+    monkeypatch.setitem(sys.modules, "yt_dlp", SimpleNamespace(YoutubeDL=object))
+    monkeypatch.setitem(sys.modules, "faster_whisper", SimpleNamespace(WhisperModel=object))
+    spec = importlib.util.spec_from_file_location("_engine_duration", ROOT / "clipping" / "engine.py")
+    engine = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(engine)
+
+    default = engine.get_analysis_prompt("[0 - 5] halo", 2, 3, SimpleNamespace())
+    short = engine.get_analysis_prompt("[0 - 5] halo", 2, 3, SimpleNamespace(max_clip_duration=60))
+    assert "20-179 detik" in default
+    assert "20-60 detik" in short and "20-179 detik" not in short
+    assert engine._max_clip_duration(SimpleNamespace(max_clip_duration=500)) == 179
+    assert engine._max_clip_duration(SimpleNamespace(max_clip_duration=5)) == 21
+
+
 # ── Posting order ────────────────────────────────────────────────────
 
 

@@ -618,6 +618,14 @@ def _generate_json_with_retry(client, model, fallback_model, contents, config):
 MIN_CLIP_DURATION = 20
 MAX_CLIP_DURATION = 179
 
+
+def _max_clip_duration(cfg) -> int:
+    """Longest clip allowed: --max-clip-duration when given, else MAX_CLIP_DURATION."""
+    value = getattr(cfg, "max_clip_duration", None) if cfg is not None else None
+    if not value:
+        return MAX_CLIP_DURATION
+    return max(MIN_CLIP_DURATION + 1, min(int(value), MAX_CLIP_DURATION))
+
 def _metadata_rules_prompt(lang: str = "en") -> str:
     """Metadata language rules for the analysis prompt ('en' default, 'id' = Bahasa Indonesia)."""
     if lang == "id":
@@ -859,7 +867,7 @@ TUGAS UTAMA:
 - Semua output harus sangat relevan dengan isi klip, bukan isi video penuh secara umum.
 
 ATURAN PEMILIHAN KLIP & VIRAL-BILITY:
-- Durasi klip harus {MIN_CLIP_DURATION}-{MAX_CLIP_DURATION} detik.
+- Durasi klip harus {MIN_CLIP_DURATION}-{_max_clip_duration(cfg)} detik.
 - Pilih bagian yang punya emosi, konflik, kejutan, insight, opini kuat, pelajaran praktis, atau punchline jelas.
 - Evaluasi kekuatan viral (viral-bility) dan berikan "viral_score" (1-100) yang merepresentasikan seberapa viral suatu klip.
   - 90-100: Sangat berpotensi fyp/viral, emosi/konflik kuat, hook sangat nendang.
@@ -891,7 +899,7 @@ ATURAN PEMOTONGAN TIMING:
 - Jangan potong terlalu awal jika kalimat masih menggantung.
 - Jangan lanjutkan klip terlalu lama setelah inti pesan selesai.
 - Klip harus tetap bisa dipahami tanpa harus menonton bagian sebelum atau sesudahnya.
-- Jika ada dua momen kuat yang terlalu berdekatan dan saling mendukung, boleh digabung selama durasi tetap {MIN_CLIP_DURATION}-{MAX_CLIP_DURATION} detik.
+- Jika ada dua momen kuat yang terlalu berdekatan dan saling mendukung, boleh digabung selama durasi tetap {MIN_CLIP_DURATION}-{_max_clip_duration(cfg)} detik.
 - Jika ada dua momen kuat tetapi angle-nya berbeda, pisahkan sebagai kandidat klip berbeda.
 
 PENILAIAN INTERNAL VIRAL_SCORE:
@@ -1059,7 +1067,7 @@ def analyze_with_vllm(transkrip_lengkap: str, cfg) -> list[dict]:
             transcript=transkrip_lengkap,
             requested_clips=cfg.jumlah_clip,
             min_duration=MIN_CLIP_DURATION,
-            max_duration=MAX_CLIP_DURATION,
+            max_duration=_max_clip_duration(cfg),
         )
 
 
@@ -1075,7 +1083,7 @@ def analyze_with_litellm(transcript: str, cfg) -> list[dict]:
         transcript=transcript,
         requested_clips=cfg.jumlah_clip,
         min_duration=MIN_CLIP_DURATION,
-        max_duration=MAX_CLIP_DURATION,
+        max_duration=_max_clip_duration(cfg),
     )
 
 
