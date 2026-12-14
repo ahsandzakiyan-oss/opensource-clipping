@@ -771,7 +771,7 @@ Untuk channel berbahasa Indonesia:
 ```bash
 # Metadata (judul, deskripsi, tags, hook) dalam Bahasa Indonesia
 python main.py --url "https://..." --clips 5 --ratio 9:16 --metadata-lang id \
-  --font-style DEFAULT --caption-size 125 --words-per-sub 3 --max-clip-duration 60
+  --font-style DEFAULT --caption-size 125 --words-per-sub 3
 
 # Upload sesuai ranking: 1 klip per hari jam 19:00 WIB
 python scripts/run_upload.py --tz-name Asia/Jakarta --daily-time 19:00 --language id
