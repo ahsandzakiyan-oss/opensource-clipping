@@ -1107,7 +1107,12 @@ def proses_klip(
 
         render_stage = "thumbnail"
         judul_thumbnail = judul_thumbnail_text
-        buat_thumbnail(out_vid, out_thm, judul_thumbnail, cfg)
+        if getattr(cfg, "thumbnail_style", "classic") == "bold":
+            teks_pendek = thumbnail.teks_thumbnail_pendek(clip, judul_thumbnail)
+            thumbnail.buat_thumbnail_bold(out_vid, out_thm, teks_pendek, cfg)
+            manifest_item["thumbnail_text"] = teks_pendek
+        else:
+            buat_thumbnail(out_vid, out_thm, judul_thumbnail, cfg)
 
         manifest_item["status"] = "success"
         manifest_item["video_exists"] = os.path.exists(out_vid)

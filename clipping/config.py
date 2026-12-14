@@ -327,6 +327,13 @@ def _build_parser() -> argparse.ArgumentParser:
     p.add_argument("--no-broll", action="store_true", help="Disable B-roll footage")
     p.add_argument("--no-hook", action="store_true", help="Disable hook glitch teaser")
     p.add_argument(
+        "--thumbnail-style",
+        choices=["classic", "bold"],
+        default="classic",
+        help="Thumbnail look: 'classic' (title over a darkened frame at 5 s) or 'bold' "
+        "(sharpest face frame, short two-tone hook text over a lower gradient).",
+    )
+    p.add_argument(
         "--hook-transition",
         choices=["glitch", "flash", "none"],
         default="glitch",
@@ -890,6 +897,7 @@ def build_config(argv: list[str] | None = None) -> SimpleNamespace:
         use_broll=not args.no_broll,
         use_hook_glitch=not args.no_hook,
         hook_transition=args.hook_transition,
+        thumbnail_style=args.thumbnail_style,
         use_auto_bgm=not args.no_bgm,
         use_karaoke_effect=not args.no_karaoke,
         use_split_screen=args.split_screen,

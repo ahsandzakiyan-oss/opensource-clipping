@@ -218,3 +218,36 @@ def test_interval_schedule_is_unchanged_without_daily_time(monkeypatch):
         datetime(2026, 12, 14, 8, 0, tzinfo=WIB),
         datetime(2026, 12, 15, 8, 0, tzinfo=WIB),
     ]
+
+
+# ── Bold thumbnail text ──────────────────────────────────────────────
+
+
+def _thumbnail_module():
+    pytest.importorskip("cv2")
+    pytest.importorskip("mediapipe")
+    pytest.importorskip("yt_dlp")
+    spec = importlib.util.spec_from_file_location("_thumb", ROOT / "clipping" / "studio" / "thumbnail.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_bold_thumbnail_prefers_short_hook_text():
+    thumb = _thumbnail_module()
+    clip = {"hook_v2": {"items": [{"text": "Misteri 22 Juni"}]}, "hook": {"text": ""}}
+    assert thumb.teks_thumbnail_pendek(clip, "Judul Panjang Sekali") == "MISTERI 22 JUNI"
+
+
+def test_bold_thumbnail_shortens_long_title():
+    thumb = _thumbnail_module()
+    assert thumb.teks_thumbnail_pendek({}, "Misteri Gelap: Benarkah Jakarta?") == "MISTERI GELAP"
+    text = thumb.teks_thumbnail_pendek({}, "Kenapa Orang Indonesia Susah Kaya Padahal Kerja Keras Setiap Hari")
+    assert text == "KENAPA ORANG INDONESIA SUSAH KAYA PADAHAL..."
+
+
+def test_thumbnail_style_flag(monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    assert config.build_config(["--url", "https://example.test/v"]).thumbnail_style == "classic"
+    cfg = config.build_config(["--url", "https://example.test/v", "--thumbnail-style", "bold"])
+    assert cfg.thumbnail_style == "bold"

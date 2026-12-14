@@ -18,7 +18,8 @@ All notable changes to the **OpenSource Clipping** project will be documented in
 - **`--caption-size`**: caption font size for 9:16 output (default unchanged at 90); the outline thickens with the size so large captions stay readable.
 - **`--max-clip-duration`**: caps how long the AI may make each clip (default unchanged at 179 seconds).
 - **`--hook-transition {glitch,flash,none}`**: choose the cut between the hook teaser and the clip; `flash` is a 0.12 s white flash instead of 1 s of glitch noise. The default stays `glitch`.
-- **Colab notebook defaults**: bold `DEFAULT` captions at size 125, 3 words per caption, clips of at most 60 seconds, a white-flash hook transition and YOLO face tracking (the MediaPipe short-range model missed faces in wide podcast shots, leaving the crop on empty background).
+- **`--thumbnail-style bold`**: picks the sharpest frame with a large, centred face (skipping the hook), darkens the lower part so burned-in captions vanish, and writes a short uppercase hook text (Hook V2 text or the title's main phrase) in large white/yellow lettering. The default `classic` thumbnail is unchanged.
+- **Colab notebook defaults**: bold `DEFAULT` captions at size 125, 3 words per caption, clips of at most 60 seconds, a white-flash hook transition, bold thumbnails and YOLO face tracking (the MediaPipe short-range model missed faces in wide podcast shots, leaving the crop on empty background).
 
 ### Fixed
 - **YOLO face model failures no longer stop the render**: if the model cannot be downloaded or loaded, tracking falls back to MediaPipe with a warning.
